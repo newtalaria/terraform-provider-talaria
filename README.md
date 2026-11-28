@@ -1,8 +1,8 @@
 # Terraform Provider for Talaria
 
-Provider name: **talaria**. Terraform source: `newtalaria/talaria`. Go module: `github.com/newtalaria/terraform-provider-talaria`.
+Provider name: **talaria**. Terraform source: `newtalaria/talaria`. Go module: [`github.com/newtalaria/terraform-provider-talaria`](https://github.com/newtalaria/terraform-provider-talaria).
 
-Read-only data sources for the Talaria public REST API (organizations, projects, and saved reports). This provider is **not published to the Terraform Registry**; use a local build with `provider_installation.dev_overrides`.
+This provider talks to the Talaria public REST API (`https://api.newtalaria.com/api/v1`). It is **not published to the Terraform Registry** yet; use a local build with `provider_installation.dev_overrides` until a Registry release is approved.
 
 ## Configuration
 
@@ -12,17 +12,25 @@ Read-only data sources for the Talaria public REST API (organizations, projects,
 | `token`    | `TALARIA_TOKEN`    | Org API token (Bearer). Required (attribute or env). Sensitive. |
 
 ```hcl
+terraform {
+  required_providers {
+    talaria = {
+      source = "newtalaria/talaria"
+    }
+  }
+}
+
 provider "talaria" {
   # endpoint = "https://api.newtalaria.com"  # optional
   # token    = var.talaria_token              # or set TALARIA_TOKEN
 }
 ```
 
+Managed resources need a token that includes the `write` scope (or a project-scoped write). Read-only data sources work with a `read` token.
+
 ## Local install (dev overrides)
 
-This provider is developed in-repo. It is **not** available from the Registry.
-
-1. Build the binary from this directory:
+1. Build the binary from the repository root:
 
 ```bash
 go build -o terraform-provider-talaria .
@@ -33,7 +41,7 @@ go build -o terraform-provider-talaria .
 ```hcl
 provider_installation {
   dev_overrides {
-    "registry.terraform.io/newtalaria/talaria" = "/absolute/path/to/terraform-provider-talaria"
+    "registry.terraform.io/newtalaria/talaria" = "/absolute/path/to/this/repo"
   }
   direct {}
 }
@@ -53,9 +61,23 @@ The override value is the **directory** that contains the `terraform-provider-ta
 | `talaria_report`        | Single saved report by `id` |
 | `talaria_reports`       | List saved reports |
 
-See `examples/basic` for a copy-paste config that uses all of them.
+## Resources
 
-## Scope and limitations
+| Type              | Purpose |
+|-------------------|---------|
+| `talaria_project` | Create, update, or delete a project |
+| `talaria_alert`   | Project alert |
+| `talaria_monitor` | Uptime monitor |
+| `talaria_api_key` | Project API key (the secret is write-only) |
 
-- **Data sources only.** There are no managed resources for alerts, sinks, monitors, projects, or report writes. The public API used here has no write routes for those; write resources are deferred.
-- Not published to the Terraform Registry; local `go build` + `dev_overrides` only until a Registry release is approved.
+See `examples/basic` for a copy-paste config that uses the data sources.
+
+## Development
+
+- Go 1.27 or later.
+- Isolated tests talk to `net/http/httptest` only; they do not call production.
+- Release scaffolding (`.goreleaser.yml`, `terraform-registry-manifest.json`) is in the repo for a later Registry publish. Do not tag or register this provider until that is approved.
+
+## License
+
+MIT. Copyright (c) 2026 Talaria.

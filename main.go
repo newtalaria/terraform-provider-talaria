@@ -10,6 +10,12 @@ import (
 	"github.com/newtalaria/terraform-provider-talaria/internal/provider"
 )
 
+// Set by GoReleaser ldflags on a release build.
+var (
+	version = "dev"
+	commit  = "none"
+)
+
 func main() {
 	var debug bool
 

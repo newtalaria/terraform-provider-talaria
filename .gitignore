@@ -1,0 +1,10 @@
+/dist/
+/terraform-provider-talaria
+/terraform-provider-talaria.exe
+*.zip
+.terraform/
+.terraform.lock.hcl
+crash.log
+*.tfstate
+*.tfstate.backup
+*.tfstate.*
