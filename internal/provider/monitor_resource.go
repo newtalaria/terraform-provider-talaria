@@ -23,22 +23,6 @@ type monitorResource struct {
 	config *Config
 }
 
-type monitorResourceModel struct {
-	ID              types.String `tfsdk:"id"`
-	ProjectID       types.String `tfsdk:"project_id"`
-	Slug            types.String `tfsdk:"slug"`
-	Kind            types.String `tfsdk:"kind"`
-	Status          types.String `tfsdk:"status"`
-	URL             types.String `tfsdk:"url"`
-	Method          types.String `tfsdk:"method"`
-	IntervalSeconds types.Int64  `tfsdk:"interval_seconds"`
-	TimeoutSeconds  types.Int64  `tfsdk:"timeout_seconds"`
-	ExpectedStatus  types.Int64  `tfsdk:"expected_status"`
-	ExpectedKeyword types.String `tfsdk:"expected_keyword"`
-	CreatedAt       types.String `tfsdk:"created_at"`
-	UpdatedAt       types.String `tfsdk:"updated_at"`
-}
-
 func NewMonitorResource() resource.Resource {
 	return &monitorResource{}
 }
@@ -79,6 +63,9 @@ func (r *monitorResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"status": schema.StringAttribute{
 				MarkdownDescription: "Current monitor status.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"url": schema.StringAttribute{
 				MarkdownDescription: "URL to probe.",
@@ -118,9 +105,28 @@ func (r *monitorResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"updated_at": schema.StringAttribute{
 				MarkdownDescription: "Monitor last-update timestamp (RFC 3339). Used as If-Match on update/delete.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 		},
 	}
+}
+
+type monitorResourceModel struct {
+	ID              types.String `tfsdk:"id"`
+	ProjectID       types.String `tfsdk:"project_id"`
+	Slug            types.String `tfsdk:"slug"`
+	Kind            types.String `tfsdk:"kind"`
+	Status          types.String `tfsdk:"status"`
+	URL             types.String `tfsdk:"url"`
+	Method          types.String `tfsdk:"method"`
+	IntervalSeconds types.Int64  `tfsdk:"interval_seconds"`
+	TimeoutSeconds  types.Int64  `tfsdk:"timeout_seconds"`
+	ExpectedStatus  types.Int64  `tfsdk:"expected_status"`
+	ExpectedKeyword types.String `tfsdk:"expected_keyword"`
+	CreatedAt       types.String `tfsdk:"created_at"`
+	UpdatedAt       types.String `tfsdk:"updated_at"`
 }
 
 func (r *monitorResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {

@@ -26,26 +26,6 @@ type alertResource struct {
 	config *Config
 }
 
-type alertResourceModel struct {
-	ID                   types.String  `tfsdk:"id"`
-	ProjectID            types.String  `tfsdk:"project_id"`
-	Name                 types.String  `tfsdk:"name"`
-	Description          types.String  `tfsdk:"description"`
-	Kind                 types.String  `tfsdk:"kind"`
-	Query                types.String  `tfsdk:"query"`
-	Threshold            types.Float64 `tfsdk:"threshold"`
-	GaugeOperator        types.String  `tfsdk:"gauge_operator"`
-	NoDataAfterSeconds   types.Int64   `tfsdk:"no_data_after_seconds"`
-	ForSeconds           types.Int64   `tfsdk:"for_seconds"`
-	ThresholdMode        types.String  `tfsdk:"threshold_mode"`
-	TimeWindowSeconds    types.Int64   `tfsdk:"time_window_seconds"`
-	NotificationChannels types.List    `tfsdk:"notification_channels"`
-	Enabled              types.Bool    `tfsdk:"enabled"`
-	LastFiredAt          types.String  `tfsdk:"last_fired_at"`
-	CreatedAt            types.String  `tfsdk:"created_at"`
-	UpdatedAt            types.String  `tfsdk:"updated_at"`
-}
-
 func NewAlertResource() resource.Resource {
 	return &alertResource{}
 }
@@ -140,6 +120,9 @@ func (r *alertResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"last_fired_at": schema.StringAttribute{
 				MarkdownDescription: "Last fire timestamp (RFC 3339), if any.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"created_at": schema.StringAttribute{
 				MarkdownDescription: "Alert creation timestamp (RFC 3339).",
@@ -151,9 +134,32 @@ func (r *alertResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"updated_at": schema.StringAttribute{
 				MarkdownDescription: "Alert last-update timestamp (RFC 3339). Used as If-Match on update/delete.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 		},
 	}
+}
+
+type alertResourceModel struct {
+	ID                   types.String  `tfsdk:"id"`
+	ProjectID            types.String  `tfsdk:"project_id"`
+	Name                 types.String  `tfsdk:"name"`
+	Description          types.String  `tfsdk:"description"`
+	Kind                 types.String  `tfsdk:"kind"`
+	Query                types.String  `tfsdk:"query"`
+	Threshold            types.Float64 `tfsdk:"threshold"`
+	GaugeOperator        types.String  `tfsdk:"gauge_operator"`
+	NoDataAfterSeconds   types.Int64   `tfsdk:"no_data_after_seconds"`
+	ForSeconds           types.Int64   `tfsdk:"for_seconds"`
+	ThresholdMode        types.String  `tfsdk:"threshold_mode"`
+	TimeWindowSeconds    types.Int64   `tfsdk:"time_window_seconds"`
+	NotificationChannels types.List    `tfsdk:"notification_channels"`
+	Enabled              types.Bool    `tfsdk:"enabled"`
+	LastFiredAt          types.String  `tfsdk:"last_fired_at"`
+	CreatedAt            types.String  `tfsdk:"created_at"`
+	UpdatedAt            types.String  `tfsdk:"updated_at"`
 }
 
 func (r *alertResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
