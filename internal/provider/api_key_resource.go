@@ -25,24 +25,6 @@ type apiKeyResource struct {
 	config *Config
 }
 
-type apiKeyResourceModel struct {
-	ID                 types.String `tfsdk:"id"`
-	ProjectID          types.String `tfsdk:"project_id"`
-	Name               types.String `tfsdk:"name"`
-	Key                types.String `tfsdk:"key"`
-	Prefix             types.String `tfsdk:"prefix"`
-	KeyClass           types.String `tfsdk:"key_class"`
-	Preset             types.String `tfsdk:"preset"`
-	Scopes             types.List   `tfsdk:"scopes"`
-	AllowedDomains     types.List   `tfsdk:"allowed_domains"`
-	Environment        types.String `tfsdk:"environment"`
-	RateLimitPerMinute types.Int64  `tfsdk:"rate_limit_per_minute"`
-	ExpiresAt          types.String `tfsdk:"expires_at"`
-	LastUsedAt         types.String `tfsdk:"last_used_at"`
-	CreatedAt          types.String `tfsdk:"created_at"`
-	UpdatedAt          types.String `tfsdk:"updated_at"`
-}
-
 func NewApiKeyResource() resource.Resource {
 	return &apiKeyResource{}
 }
@@ -132,6 +114,9 @@ func (r *apiKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"last_used_at": schema.StringAttribute{
 				MarkdownDescription: "Last-used timestamp (RFC 3339), if any.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"created_at": schema.StringAttribute{
 				MarkdownDescription: "API key creation timestamp (RFC 3339).",
@@ -143,9 +128,30 @@ func (r *apiKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"updated_at": schema.StringAttribute{
 				MarkdownDescription: "API key last-update timestamp (RFC 3339). Used as If-Match on update/delete.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 		},
 	}
+}
+
+type apiKeyResourceModel struct {
+	ID                 types.String `tfsdk:"id"`
+	ProjectID          types.String `tfsdk:"project_id"`
+	Name               types.String `tfsdk:"name"`
+	Key                types.String `tfsdk:"key"`
+	Prefix             types.String `tfsdk:"prefix"`
+	KeyClass           types.String `tfsdk:"key_class"`
+	Preset             types.String `tfsdk:"preset"`
+	Scopes             types.List   `tfsdk:"scopes"`
+	AllowedDomains     types.List   `tfsdk:"allowed_domains"`
+	Environment        types.String `tfsdk:"environment"`
+	RateLimitPerMinute types.Int64  `tfsdk:"rate_limit_per_minute"`
+	ExpiresAt          types.String `tfsdk:"expires_at"`
+	LastUsedAt         types.String `tfsdk:"last_used_at"`
+	CreatedAt          types.String `tfsdk:"created_at"`
+	UpdatedAt          types.String `tfsdk:"updated_at"`
 }
 
 func (r *apiKeyResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {

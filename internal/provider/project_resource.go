@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -20,22 +21,6 @@ var (
 
 type projectResource struct {
 	config *Config
-}
-
-type projectResourceModel struct {
-	ID                  types.String `tfsdk:"id"`
-	OrganizationID      types.String `tfsdk:"organization_id"`
-	Name                types.String `tfsdk:"name"`
-	Slug                types.String `tfsdk:"slug"`
-	Description         types.String `tfsdk:"description"`
-	IsActive            types.Bool   `tfsdk:"is_active"`
-	SlackWebhookURL     types.String `tfsdk:"slack_webhook_url"`
-	AlertWebhookURL     types.String `tfsdk:"alert_webhook_url"`
-	AlertWebhookSecret  types.String `tfsdk:"alert_webhook_secret"`
-	PagerDutyRoutingKey types.String `tfsdk:"pagerduty_routing_key"`
-	TeamsWebhookURL     types.String `tfsdk:"teams_webhook_url"`
-	CreatedAt           types.String `tfsdk:"created_at"`
-	UpdatedAt           types.String `tfsdk:"updated_at"`
 }
 
 func NewProjectResource() resource.Resource {
@@ -80,6 +65,9 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				MarkdownDescription: "Whether the project is active.",
 				Optional:            true,
 				Computed:            true,
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"slack_webhook_url": schema.StringAttribute{
 				MarkdownDescription: "Slack incoming webhook URL (write-only; never returned on read).",
@@ -121,9 +109,28 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"updated_at": schema.StringAttribute{
 				MarkdownDescription: "Project last-update timestamp (RFC 3339). Used as If-Match on update/delete.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 		},
 	}
+}
+
+type projectResourceModel struct {
+	ID                  types.String `tfsdk:"id"`
+	OrganizationID      types.String `tfsdk:"organization_id"`
+	Name                types.String `tfsdk:"name"`
+	Slug                types.String `tfsdk:"slug"`
+	Description         types.String `tfsdk:"description"`
+	IsActive            types.Bool   `tfsdk:"is_active"`
+	SlackWebhookURL     types.String `tfsdk:"slack_webhook_url"`
+	AlertWebhookURL     types.String `tfsdk:"alert_webhook_url"`
+	AlertWebhookSecret  types.String `tfsdk:"alert_webhook_secret"`
+	PagerDutyRoutingKey types.String `tfsdk:"pagerduty_routing_key"`
+	TeamsWebhookURL     types.String `tfsdk:"teams_webhook_url"`
+	CreatedAt           types.String `tfsdk:"created_at"`
+	UpdatedAt           types.String `tfsdk:"updated_at"`
 }
 
 func (r *projectResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
