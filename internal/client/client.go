@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -40,14 +41,33 @@ type Organization struct {
 
 // Project is a project object from the public API.
 type Project struct {
-	ID             string `json:"id"`
-	OrganizationID string `json:"organizationId"`
-	Name           string `json:"name"`
-	Slug           string `json:"slug"`
-	Description    string `json:"description"`
-	IsActive       bool   `json:"isActive"`
-	CreatedAt      string `json:"createdAt"`
-	UpdatedAt      string `json:"updatedAt"`
+	ID                     string `json:"id"`
+	OrganizationID         string `json:"organizationId"`
+	Name                   string `json:"name"`
+	Slug                   string `json:"slug"`
+	Description            string `json:"description"`
+	IsActive               bool   `json:"isActive"`
+	CreatedAt              string `json:"createdAt"`
+	UpdatedAt              string `json:"updatedAt"`
+	HasSlackWebhookURL     bool   `json:"hasSlackWebhookUrl"`
+	HasAlertWebhookURL     bool   `json:"hasAlertWebhookUrl"`
+	HasAlertWebhookSecret  bool   `json:"hasAlertWebhookSecret"`
+	HasPagerDutyRoutingKey bool   `json:"hasPagerDutyRoutingKey"`
+	HasTeamsWebhookURL     bool   `json:"hasTeamsWebhookUrl"`
+}
+
+// ProjectInput is the body for create/update project writes.
+// Sink fields are write-only and never echoed on read.
+type ProjectInput struct {
+	Name                 string `json:"name,omitempty"`
+	Slug                 string `json:"slug,omitempty"`
+	Description          string `json:"description,omitempty"`
+	IsActive             *bool  `json:"isActive,omitempty"`
+	SlackWebhookURL      string `json:"slackWebhookUrl,omitempty"`
+	AlertWebhookURL      string `json:"alertWebhookUrl,omitempty"`
+	AlertWebhookSecret   string `json:"alertWebhookSecret,omitempty"`
+	PagerDutyRoutingKey  string `json:"pagerDutyRoutingKey,omitempty"`
+	TeamsWebhookURL      string `json:"teamsWebhookUrl,omitempty"`
 }
 
 // Report is a saved-query report from the public API.
@@ -58,6 +78,103 @@ type Report struct {
 	Filters    map[string]any `json:"filters"`
 	Visibility string         `json:"visibility"`
 	UpdatedAt  string         `json:"updatedAt"`
+}
+
+// Alert is an alert object from the public API.
+type Alert struct {
+	ID                   string   `json:"id"`
+	ProjectID            string   `json:"projectId"`
+	Name                 string   `json:"name"`
+	Description          string   `json:"description"`
+	Kind                 string   `json:"kind"`
+	Query                string   `json:"query"`
+	Threshold            *float64 `json:"threshold"`
+	GaugeOperator        string   `json:"gaugeOperator"`
+	NoDataAfterSeconds   *int     `json:"noDataAfterSeconds"`
+	ForSeconds           *int     `json:"forSeconds"`
+	ThresholdMode        string   `json:"thresholdMode"`
+	TimeWindowSeconds    int      `json:"timeWindowSeconds"`
+	NotificationChannels []string `json:"notificationChannels"`
+	Enabled              bool     `json:"enabled"`
+	LastFiredAt          string   `json:"lastFiredAt"`
+	CreatedAt            string   `json:"createdAt"`
+	UpdatedAt            string   `json:"updatedAt"`
+}
+
+// AlertInput is the body for create/update alert writes.
+type AlertInput struct {
+	Name                 string   `json:"name,omitempty"`
+	Description          string   `json:"description,omitempty"`
+	Kind                 string   `json:"kind,omitempty"`
+	Query                string   `json:"query,omitempty"`
+	Environment          string   `json:"environment,omitempty"`
+	Threshold            *float64 `json:"threshold,omitempty"`
+	GaugeOperator        string   `json:"gaugeOperator,omitempty"`
+	NoDataAfterSeconds   *int     `json:"noDataAfterSeconds,omitempty"`
+	ForSeconds           *int     `json:"forSeconds,omitempty"`
+	ThresholdMode        string   `json:"thresholdMode,omitempty"`
+	TimeWindowSeconds    *int     `json:"timeWindowSeconds,omitempty"`
+	NotificationChannels []string `json:"notificationChannels,omitempty"`
+	Enabled              *bool    `json:"enabled,omitempty"`
+}
+
+// Monitor is an uptime monitor from the public API.
+type Monitor struct {
+	ID              string `json:"id"`
+	ProjectID       string `json:"projectId"`
+	Slug            string `json:"slug"`
+	Kind            string `json:"kind"`
+	Status          string `json:"status"`
+	IntervalSeconds *int   `json:"intervalSeconds"`
+	URL             string `json:"url"`
+	Method          string `json:"method"`
+	ExpectedStatus  *int   `json:"expectedStatus"`
+	ExpectedKeyword string `json:"expectedKeyword"`
+	TimeoutSeconds  *int   `json:"timeoutSeconds"`
+	CreatedAt       string `json:"createdAt"`
+	UpdatedAt       string `json:"updatedAt"`
+}
+
+// MonitorInput is the body for create/update monitor writes.
+type MonitorInput struct {
+	Slug            string `json:"slug,omitempty"`
+	URL             string `json:"url,omitempty"`
+	Method          string `json:"method,omitempty"`
+	IntervalSeconds *int   `json:"intervalSeconds,omitempty"`
+	TimeoutSeconds  *int   `json:"timeoutSeconds,omitempty"`
+	ExpectedStatus  *int   `json:"expectedStatus,omitempty"`
+	ExpectedKeyword string `json:"expectedKeyword,omitempty"`
+}
+
+// ApiKey is a client API key from the public API (secret only on create).
+type ApiKey struct {
+	ID                string   `json:"id"`
+	ProjectID         string   `json:"projectId"`
+	Name              string   `json:"name"`
+	KeyValue          string   `json:"keyValue"`
+	Prefix            string   `json:"prefix"`
+	KeyClass          string   `json:"keyClass"`
+	Scopes            []string `json:"scopes"`
+	AllowedDomains    []string `json:"allowedDomains"`
+	RateLimitPerMinute *int    `json:"rateLimitPerMinute"`
+	Environment       string   `json:"environment"`
+	LastUsedAt        string   `json:"lastUsedAt"`
+	ExpiresAt         string   `json:"expiresAt"`
+	CreatedAt         string   `json:"createdAt"`
+	UpdatedAt         string   `json:"updatedAt"`
+}
+
+// ApiKeyInput is the body for create/update API key writes.
+type ApiKeyInput struct {
+	Name               string   `json:"name,omitempty"`
+	KeyClass           string   `json:"keyClass,omitempty"`
+	Preset             string   `json:"preset,omitempty"`
+	Scopes             []string `json:"scopes,omitempty"`
+	AllowedDomains     []string `json:"allowedDomains,omitempty"`
+	Environment        string   `json:"environment,omitempty"`
+	RateLimitPerMinute *int     `json:"rateLimitPerMinute,omitempty"`
+	ExpiresAt          string   `json:"expiresAt,omitempty"`
+	ClearExpiresAt     *bool    `json:"clearExpiresAt,omitempty"`
 }
 
 // ProblemError is an RFC 9457 application/problem+json error from the API.
@@ -83,6 +200,18 @@ type projectsResponse struct {
 
 type reportsResponse struct {
 	Reports []Report `json:"reports"`
+}
+
+type alertsResponse struct {
+	Alerts []Alert `json:"alerts"`
+}
+
+type monitorsResponse struct {
+	Monitors []Monitor `json:"monitors"`
+}
+
+type apiKeysResponse struct {
+	ApiKeys []ApiKey `json:"apiKeys"`
 }
 
 // GetOrganization fetches the organization for the configured token.
@@ -118,6 +247,31 @@ func (c *Client) GetProject(ctx context.Context, projectID string) (*Project, er
 	return &project, nil
 }
 
+// CreateProject creates a project (or returns the existing one for matching slug).
+func (c *Client) CreateProject(ctx context.Context, in *ProjectInput) (*Project, error) {
+	var project Project
+	if err := c.do(ctx, http.MethodPost, "/api/v1/projects", nil, "", in, &project); err != nil {
+		return nil, err
+	}
+	return &project, nil
+}
+
+// UpdateProject patches a project. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) UpdateProject(ctx context.Context, projectID, ifMatch string, in *ProjectInput) (*Project, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID)
+	var project Project
+	if err := c.do(ctx, http.MethodPatch, path, nil, ifMatch, in, &project); err != nil {
+		return nil, err
+	}
+	return &project, nil
+}
+
+// DeleteProject deletes a project. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) DeleteProject(ctx context.Context, projectID, ifMatch string) error {
+	path := "/api/v1/projects/" + url.PathEscape(projectID)
+	return c.do(ctx, http.MethodDelete, path, nil, ifMatch, nil, nil)
+}
+
 // ListReports lists saved reports visible to the token.
 func (c *Client) ListReports(ctx context.Context) ([]Report, error) {
 	var body reportsResponse
@@ -137,18 +291,175 @@ func (c *Client) GetReport(ctx context.Context, reportID string) (*Report, error
 	return &report, nil
 }
 
+// ListAlerts lists alerts for a project.
+func (c *Client) ListAlerts(ctx context.Context, projectID string) ([]Alert, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/alerts"
+	var body alertsResponse
+	if err := c.get(ctx, path, nil, &body); err != nil {
+		return nil, err
+	}
+	return body.Alerts, nil
+}
+
+// GetAlert fetches a single alert by id.
+func (c *Client) GetAlert(ctx context.Context, projectID, alertID string) (*Alert, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/alerts/" + url.PathEscape(alertID)
+	var alert Alert
+	if err := c.get(ctx, path, nil, &alert); err != nil {
+		return nil, err
+	}
+	return &alert, nil
+}
+
+// CreateAlert creates an alert (or returns an existing matching name+config).
+func (c *Client) CreateAlert(ctx context.Context, projectID string, in *AlertInput) (*Alert, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/alerts"
+	var alert Alert
+	if err := c.do(ctx, http.MethodPost, path, nil, "", in, &alert); err != nil {
+		return nil, err
+	}
+	return &alert, nil
+}
+
+// UpdateAlert patches an alert. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) UpdateAlert(ctx context.Context, projectID, alertID, ifMatch string, in *AlertInput) (*Alert, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/alerts/" + url.PathEscape(alertID)
+	var alert Alert
+	if err := c.do(ctx, http.MethodPatch, path, nil, ifMatch, in, &alert); err != nil {
+		return nil, err
+	}
+	return &alert, nil
+}
+
+// DeleteAlert deletes an alert. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) DeleteAlert(ctx context.Context, projectID, alertID, ifMatch string) error {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/alerts/" + url.PathEscape(alertID)
+	return c.do(ctx, http.MethodDelete, path, nil, ifMatch, nil, nil)
+}
+
+// ListMonitors lists monitors for a project.
+func (c *Client) ListMonitors(ctx context.Context, projectID string) ([]Monitor, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors"
+	var body monitorsResponse
+	if err := c.get(ctx, path, nil, &body); err != nil {
+		return nil, err
+	}
+	return body.Monitors, nil
+}
+
+// GetMonitor fetches a single monitor by id.
+func (c *Client) GetMonitor(ctx context.Context, projectID, monitorID string) (*Monitor, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors/" + url.PathEscape(monitorID)
+	var monitor Monitor
+	if err := c.get(ctx, path, nil, &monitor); err != nil {
+		return nil, err
+	}
+	return &monitor, nil
+}
+
+// CreateMonitor creates an uptime monitor (or returns an existing matching slug+config).
+func (c *Client) CreateMonitor(ctx context.Context, projectID string, in *MonitorInput) (*Monitor, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors"
+	var monitor Monitor
+	if err := c.do(ctx, http.MethodPost, path, nil, "", in, &monitor); err != nil {
+		return nil, err
+	}
+	return &monitor, nil
+}
+
+// UpdateMonitor patches an uptime monitor. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) UpdateMonitor(ctx context.Context, projectID, monitorID, ifMatch string, in *MonitorInput) (*Monitor, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors/" + url.PathEscape(monitorID)
+	var monitor Monitor
+	if err := c.do(ctx, http.MethodPatch, path, nil, ifMatch, in, &monitor); err != nil {
+		return nil, err
+	}
+	return &monitor, nil
+}
+
+// DeleteMonitor deletes a monitor. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) DeleteMonitor(ctx context.Context, projectID, monitorID, ifMatch string) error {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors/" + url.PathEscape(monitorID)
+	return c.do(ctx, http.MethodDelete, path, nil, ifMatch, nil, nil)
+}
+
+// ListApiKeys lists client API keys for a project (no secrets).
+func (c *Client) ListApiKeys(ctx context.Context, projectID string) ([]ApiKey, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/api-keys"
+	var body apiKeysResponse
+	if err := c.get(ctx, path, nil, &body); err != nil {
+		return nil, err
+	}
+	return body.ApiKeys, nil
+}
+
+// GetApiKey fetches a single client API key by id (no secret).
+func (c *Client) GetApiKey(ctx context.Context, projectID, apiKeyID string) (*ApiKey, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/api-keys/" + url.PathEscape(apiKeyID)
+	var key ApiKey
+	if err := c.get(ctx, path, nil, &key); err != nil {
+		return nil, err
+	}
+	return &key, nil
+}
+
+// CreateApiKey creates a client API key. The plaintext secret is returned once in KeyValue.
+func (c *Client) CreateApiKey(ctx context.Context, projectID string, in *ApiKeyInput) (*ApiKey, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/api-keys"
+	var key ApiKey
+	if err := c.do(ctx, http.MethodPost, path, nil, "", in, &key); err != nil {
+		return nil, err
+	}
+	return &key, nil
+}
+
+// UpdateApiKey patches a client API key. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) UpdateApiKey(ctx context.Context, projectID, apiKeyID, ifMatch string, in *ApiKeyInput) (*ApiKey, error) {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/api-keys/" + url.PathEscape(apiKeyID)
+	var key ApiKey
+	if err := c.do(ctx, http.MethodPatch, path, nil, ifMatch, in, &key); err != nil {
+		return nil, err
+	}
+	return &key, nil
+}
+
+// DeleteApiKey revokes a client API key. ifMatch must be the current ISO-8601 updatedAt.
+func (c *Client) DeleteApiKey(ctx context.Context, projectID, apiKeyID, ifMatch string) error {
+	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/api-keys/" + url.PathEscape(apiKeyID)
+	return c.do(ctx, http.MethodDelete, path, nil, ifMatch, nil, nil)
+}
+
 func (c *Client) get(ctx context.Context, path string, query url.Values, dest any) error {
+	return c.do(ctx, http.MethodGet, path, query, "", nil, dest)
+}
+
+func (c *Client) do(ctx context.Context, method, path string, query url.Values, ifMatch string, reqBody any, dest any) error {
 	u := c.endpoint + path
 	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	var bodyReader io.Reader
+	if reqBody != nil {
+		encoded, err := json.Marshal(reqBody)
+		if err != nil {
+			return fmt.Errorf("encode request: %w", err)
+		}
+		bodyReader = bytes.NewReader(encoded)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, u, bodyReader)
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Accept", "application/json")
+	if reqBody != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if ifMatch != "" {
+		req.Header.Set("If-Match", ifMatch)
+	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -163,6 +474,10 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, dest an
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return c.decodeProblem(resp, body)
+	}
+
+	if dest == nil || resp.StatusCode == http.StatusNoContent || len(body) == 0 {
+		return nil
 	}
 
 	if err := json.Unmarshal(body, dest); err != nil {

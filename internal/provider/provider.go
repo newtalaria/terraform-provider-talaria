@@ -112,5 +112,10 @@ func (p *talariaProvider) DataSources(_ context.Context) []func() datasource.Dat
 }
 
 func (p *talariaProvider) Resources(_ context.Context) []func() resource.Resource {
-	return nil
+	return []func() resource.Resource{
+		NewProjectResource,
+		NewAlertResource,
+		NewMonitorResource,
+		NewApiKeyResource,
+	}
 }

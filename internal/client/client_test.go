@@ -204,3 +204,270 @@ func TestClientProblemJSON(t *testing.T) {
 		t.Fatalf("requestId = %q", problem.RequestID)
 	}
 }
+
+func TestClientCreateAlertSuccess(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("method = %q, want POST", r.Method)
+		}
+		if r.URL.Path != "/api/v1/projects/proj_1/alerts" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		if got := r.Header.Get("Authorization"); got != "Bearer test-token" {
+			t.Errorf("Authorization = %q", got)
+		}
+		if got := r.Header.Get("Content-Type"); got != "application/json" {
+			t.Errorf("Content-Type = %q", got)
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode body: %v", err)
+		}
+		if body["name"] != "High errors" {
+			t.Errorf("name = %v", body["name"])
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":                   "alert_1",
+			"projectId":            "proj_1",
+			"name":                 "High errors",
+			"description":          "",
+			"kind":                 "metric",
+			"query":                "error",
+			"threshold":            10,
+			"gaugeOperator":        "gte",
+			"noDataAfterSeconds":   nil,
+			"forSeconds":           nil,
+			"thresholdMode":        "value",
+			"timeWindowSeconds":    300,
+			"notificationChannels": []string{"email"},
+			"enabled":              true,
+			"lastFiredAt":          nil,
+			"createdAt":            "2026-01-01T00:00:00.000Z",
+			"updatedAt":            "2026-01-01T00:00:00.000Z",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	window := 300
+	c := New(server.URL, "test-token")
+	alert, err := c.CreateAlert(context.Background(), "proj_1", &AlertInput{
+		Name:                 "High errors",
+		Query:                "error",
+		TimeWindowSeconds:    &window,
+		NotificationChannels: []string{"email"},
+	})
+	if err != nil {
+		t.Fatalf("CreateAlert: %v", err)
+	}
+	if alert.ID != "alert_1" || alert.Name != "High errors" || alert.TimeWindowSeconds != 300 {
+		t.Fatalf("alert = %+v", alert)
+	}
+}
+
+func TestClientCreateProjectSuccess(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("method = %q, want POST", r.Method)
+		}
+		if r.URL.Path != "/api/v1/projects" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":             "proj_1",
+			"organizationId": "org_1",
+			"name":           "Dashboard",
+			"slug":           "dashboard",
+			"description":    "",
+			"isActive":       true,
+			"createdAt":      "2026-01-01T00:00:00.000Z",
+			"updatedAt":      "2026-01-01T00:00:00.000Z",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	c := New(server.URL, "test-token")
+	project, err := c.CreateProject(context.Background(), &ProjectInput{
+		Name: "Dashboard",
+		Slug: "dashboard",
+	})
+	if err != nil {
+		t.Fatalf("CreateProject: %v", err)
+	}
+	if project.ID != "proj_1" || project.Slug != "dashboard" {
+		t.Fatalf("project = %+v", project)
+	}
+}
+
+func TestClientCreateMonitorSuccess(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/projects/proj_1/monitors" {
+			t.Errorf("%s %s", r.Method, r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":              "mon_1",
+			"projectId":       "proj_1",
+			"slug":            "home",
+			"kind":            "uptime",
+			"status":          "ok",
+			"intervalSeconds": 60,
+			"url":             "https://example.com",
+			"method":          "GET",
+			"expectedStatus":  200,
+			"expectedKeyword": nil,
+			"timeoutSeconds":  10,
+			"createdAt":       "2026-01-01T00:00:00.000Z",
+			"updatedAt":       "2026-01-01T00:00:00.000Z",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	interval, timeout, status := 60, 10, 200
+	c := New(server.URL, "test-token")
+	monitor, err := c.CreateMonitor(context.Background(), "proj_1", &MonitorInput{
+		Slug:            "home",
+		URL:             "https://example.com",
+		Method:          "GET",
+		IntervalSeconds: &interval,
+		TimeoutSeconds:  &timeout,
+		ExpectedStatus:  &status,
+	})
+	if err != nil {
+		t.Fatalf("CreateMonitor: %v", err)
+	}
+	if monitor.ID != "mon_1" || monitor.Slug != "home" {
+		t.Fatalf("monitor = %+v", monitor)
+	}
+}
+
+func TestClientCreateApiKeySuccess(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/projects/proj_1/api-keys" {
+			t.Errorf("%s %s", r.Method, r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":                 "key_1",
+			"projectId":          "proj_1",
+			"name":               "sdk",
+			"keyValue":           "tal_sk_testvalue",
+			"prefix":             "tal_sk_",
+			"keyClass":           "secret",
+			"scopes":             []string{"events:write"},
+			"allowedDomains":     []string{},
+			"rateLimitPerMinute": 1000,
+			"environment":        "development",
+			"lastUsedAt":         nil,
+			"expiresAt":          nil,
+			"createdAt":          "2026-01-01T00:00:00.000Z",
+			"updatedAt":          "2026-01-01T00:00:00.000Z",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	c := New(server.URL, "test-token")
+	key, err := c.CreateApiKey(context.Background(), "proj_1", &ApiKeyInput{
+		Name:     "sdk",
+		KeyClass: "secret",
+	})
+	if err != nil {
+		t.Fatalf("CreateApiKey: %v", err)
+	}
+	if key.ID != "key_1" || key.KeyValue != "tal_sk_testvalue" {
+		t.Fatalf("key = %+v", key)
+	}
+}
+
+func TestClientUpdateAlertIfMatchConflict(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPatch {
+			t.Errorf("method = %q, want PATCH", r.Method)
+		}
+		if r.URL.Path != "/api/v1/projects/proj_1/alerts/alert_1" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
+		if got := r.Header.Get("If-Match"); got != "2026-01-01T00:00:00.000Z" {
+			t.Errorf("If-Match = %q", got)
+		}
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.WriteHeader(http.StatusConflict)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"type":      "https://newtalaria.com/docs/reference/errors#conflict",
+			"title":     "Conflict",
+			"status":    409,
+			"detail":    "If-Match does not match current updatedAt",
+			"code":      "conflict",
+			"requestId": "req_409",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	enabled := false
+	c := New(server.URL, "test-token")
+	_, err := c.UpdateAlert(context.Background(), "proj_1", "alert_1", "2026-01-01T00:00:00.000Z", &AlertInput{
+		Enabled: &enabled,
+	})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	problem, ok := err.(*ProblemError)
+	if !ok {
+		t.Fatalf("err type = %T, want *ProblemError", err)
+	}
+	if problem.Status != 409 || problem.Code != "conflict" {
+		t.Fatalf("problem = %+v", problem)
+	}
+}
+
+func TestClientDeleteProjectIfMatchConflict(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			t.Errorf("method = %q, want DELETE", r.Method)
+		}
+		if got := r.Header.Get("If-Match"); got != "stale-etag" {
+			t.Errorf("If-Match = %q", got)
+		}
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.WriteHeader(http.StatusConflict)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"type":   "https://newtalaria.com/docs/reference/errors#conflict",
+			"title":  "Conflict",
+			"status": 409,
+			"detail": "If-Match does not match current updatedAt",
+			"code":   "conflict",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	c := New(server.URL, "test-token")
+	err := c.DeleteProject(context.Background(), "proj_1", "stale-etag")
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	problem, ok := err.(*ProblemError)
+	if !ok {
+		t.Fatalf("err type = %T, want *ProblemError", err)
+	}
+	if problem.Status != 409 || problem.Code != "conflict" {
+		t.Fatalf("problem = %+v", problem)
+	}
+}
+
