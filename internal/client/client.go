@@ -6,30 +6,128 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/hashicorp/go-retryablehttp"
+	"golang.org/x/time/rate"
 )
 
 const (
 	problemMIME = "application/problem+json"
 	pageSize    = 100
+
+	defaultRetryMax             = 4 // 1 initial + 4 retries = 5 attempts
+	defaultRetryWaitMin         = 1 * time.Second
+	defaultRetryWaitMax         = 30 * time.Second
+	defaultMaxRequestsPerMinute = 50
+	defaultRateBurst            = 3
 )
+
+// RetryPolicy configures client retries for 429/5xx and transport errors.
+type RetryPolicy struct {
+	// RetryMax is the maximum number of retries after the first attempt.
+	RetryMax int
+	// RetryWaitMin is the minimum backoff between retries.
+	RetryWaitMin time.Duration
+	// RetryWaitMax is the maximum backoff between retries.
+	RetryWaitMax time.Duration
+}
+
+// Option configures a Client.
+type Option func(*Client)
+
+// WithHTTPClient sets the underlying HTTP client used for each attempt.
+func WithHTTPClient(httpClient *http.Client) Option {
+	return func(c *Client) {
+		c.baseHTTP = httpClient
+	}
+}
+
+// WithRetryPolicy overrides the default retry settings.
+func WithRetryPolicy(p RetryPolicy) Option {
+	return func(c *Client) {
+		c.retryPolicy = p
+	}
+}
+
+// WithRateLimit sets the client-side request rate (requests per minute).
+// A value <= 0 disables the limiter. Burst defaults to a small constant.
+func WithRateLimit(requestsPerMinute int) Option {
+	return func(c *Client) {
+		c.rateLimitPerMinute = requestsPerMinute
+	}
+}
 
 // Client talks to the Talaria public REST API with a Bearer org token.
 type Client struct {
-	endpoint   string
-	token      string
-	httpClient *http.Client
+	endpoint           string
+	token              string
+	httpClient         *http.Client
+	baseHTTP           *http.Client
+	retryPolicy        RetryPolicy
+	rateLimitPerMinute int
+	limiter            *rate.Limiter
 }
 
 // New returns a Client for the given API base URL and Bearer token.
-func New(endpoint, token string) *Client {
-	return &Client{
-		endpoint:   strings.TrimRight(endpoint, "/"),
-		token:      token,
-		httpClient: http.DefaultClient,
+// Optional Option values configure the HTTP client, retry policy, and rate limit.
+func New(endpoint, token string, opts ...Option) *Client {
+	c := &Client{
+		endpoint: strings.TrimRight(endpoint, "/"),
+		token:    token,
+		retryPolicy: RetryPolicy{
+			RetryMax:     defaultRetryMax,
+			RetryWaitMin: defaultRetryWaitMin,
+			RetryWaitMax: defaultRetryWaitMax,
+		},
+		rateLimitPerMinute: defaultMaxRequestsPerMinute,
 	}
+	for _, opt := range opts {
+		opt(c)
+	}
+	if c.rateLimitPerMinute > 0 {
+		c.limiter = rate.NewLimiter(
+			rate.Every(time.Minute/time.Duration(c.rateLimitPerMinute)),
+			defaultRateBurst,
+		)
+	}
+	c.httpClient = c.buildHTTPClient()
+	return c
+}
+
+func (c *Client) buildHTTPClient() *http.Client {
+	retryClient := retryablehttp.NewClient()
+	retryClient.Logger = nil
+	retryClient.RetryMax = c.retryPolicy.RetryMax
+	retryClient.RetryWaitMin = c.retryPolicy.RetryWaitMin
+	retryClient.RetryWaitMax = c.retryPolicy.RetryWaitMax
+	retryClient.CheckRetry = retryablehttp.DefaultRetryPolicy
+	retryClient.Backoff = exponentialJitterBackoff
+	if c.baseHTTP != nil {
+		retryClient.HTTPClient = c.baseHTTP
+	}
+	return retryClient.StandardClient()
+}
+
+// exponentialJitterBackoff honours Retry-After on 429/503, otherwise uses
+// exponential backoff with full jitter, capped at max.
+func exponentialJitterBackoff(min, max time.Duration, attemptNum int, resp *http.Response) time.Duration {
+	base := retryablehttp.DefaultBackoff(min, max, attemptNum, resp)
+	if resp != nil {
+		status := resp.StatusCode
+		if (status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable) &&
+			resp.Header.Get("Retry-After") != "" {
+			return base
+		}
+	}
+	if base <= 0 {
+		return base
+	}
+	return time.Duration(rand.Int63n(int64(base) + 1))
 }
 
 // Organization is the GET /api/v1/organization body.
@@ -434,6 +532,12 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, dest an
 }
 
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, ifMatch string, reqBody any, dest any) error {
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return fmt.Errorf("rate limit wait: %w", err)
+		}
+	}
+
 	u := c.endpoint + path
 	if len(query) > 0 {
 		u += "?" + query.Encode()

@@ -6,10 +6,11 @@ This provider talks to the Talaria public REST API (`https://api.newtalaria.com/
 
 ## Configuration
 
-| Argument   | Env var            | Description |
-|------------|--------------------|-------------|
-| `endpoint` | `TALARIA_ENDPOINT` | API base URL. Defaults to `https://api.newtalaria.com`. |
-| `token`    | `TALARIA_TOKEN`    | Org API token (Bearer). Required (attribute or env). Sensitive. |
+| Argument                   | Env var                           | Description |
+|----------------------------|-----------------------------------|-------------|
+| `endpoint`                 | `TALARIA_ENDPOINT`                | API base URL. Defaults to `https://api.newtalaria.com`. |
+| `token`                    | `TALARIA_TOKEN`                   | Org API token (Bearer). Required (attribute or env). Sensitive. |
+| `max_requests_per_minute`  | `TALARIA_MAX_REQUESTS_PER_MINUTE` | Client-side rate limit. Defaults to `50` (under the server limit of 60). |
 
 ```hcl
 terraform {
@@ -21,12 +22,15 @@ terraform {
 }
 
 provider "talaria" {
-  # endpoint = "https://api.newtalaria.com"  # optional
-  # token    = var.talaria_token              # or set TALARIA_TOKEN
+  # endpoint                 = "https://api.newtalaria.com"  # optional
+  # token                    = var.talaria_token              # or set TALARIA_TOKEN
+  # max_requests_per_minute  = 50                             # optional; default 50
 }
 ```
 
 Managed resources need a token that includes the `write` scope (or a project-scoped write). Read-only data sources work with a `read` token.
+
+The HTTP client retries `429`, `5xx`, and transport errors with exponential backoff and jitter (up to 5 attempts). When the API returns `Retry-After`, that delay is honoured. A client-side rate limiter (default 50 requests/minute) paces outbound calls under the server's 60/min cap.
 
 ## Local install (dev overrides)
 
