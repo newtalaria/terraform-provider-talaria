@@ -216,32 +216,43 @@ type AlertInput struct {
 	Enabled              *bool    `json:"enabled,omitempty"`
 }
 
-// Monitor is an uptime monitor from the public API.
+// Monitor is a monitor from the public API (uptime, cron, or heartbeat).
 type Monitor struct {
-	ID              string `json:"id"`
-	ProjectID       string `json:"projectId"`
-	Slug            string `json:"slug"`
-	Kind            string `json:"kind"`
-	Status          string `json:"status"`
-	IntervalSeconds *int   `json:"intervalSeconds"`
-	URL             string `json:"url"`
-	Method          string `json:"method"`
-	ExpectedStatus  *int   `json:"expectedStatus"`
-	ExpectedKeyword string `json:"expectedKeyword"`
-	TimeoutSeconds  *int   `json:"timeoutSeconds"`
-	CreatedAt       string `json:"createdAt"`
-	UpdatedAt       string `json:"updatedAt"`
+	ID                string `json:"id"`
+	ProjectID         string `json:"projectId"`
+	Slug              string `json:"slug"`
+	Kind              string `json:"kind"`
+	Status            string `json:"status"`
+	IntervalSeconds   *int   `json:"intervalSeconds"`
+	URL               string `json:"url"`
+	Method            string `json:"method"`
+	ExpectedStatus    *int   `json:"expectedStatus"`
+	ExpectedKeyword   string `json:"expectedKeyword"`
+	TimeoutSeconds    *int   `json:"timeoutSeconds"`
+	Crontab           string `json:"crontab"`
+	Timezone          string `json:"timezone"`
+	MarginSeconds     *int   `json:"marginSeconds"`
+	MaxRuntimeSeconds *int   `json:"maxRuntimeSeconds"`
+	// MonitorToken is returned once on create for cron/heartbeat; never on GET.
+	MonitorToken string `json:"monitorToken,omitempty"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
 }
 
 // MonitorInput is the body for create/update monitor writes.
 type MonitorInput struct {
-	Slug            string `json:"slug,omitempty"`
-	URL             string `json:"url,omitempty"`
-	Method          string `json:"method,omitempty"`
-	IntervalSeconds *int   `json:"intervalSeconds,omitempty"`
-	TimeoutSeconds  *int   `json:"timeoutSeconds,omitempty"`
-	ExpectedStatus  *int   `json:"expectedStatus,omitempty"`
-	ExpectedKeyword string `json:"expectedKeyword,omitempty"`
+	Slug              string `json:"slug,omitempty"`
+	Kind              string `json:"kind,omitempty"`
+	URL               string `json:"url,omitempty"`
+	Method            string `json:"method,omitempty"`
+	IntervalSeconds   *int   `json:"intervalSeconds,omitempty"`
+	TimeoutSeconds    *int   `json:"timeoutSeconds,omitempty"`
+	ExpectedStatus    *int   `json:"expectedStatus,omitempty"`
+	ExpectedKeyword   string `json:"expectedKeyword,omitempty"`
+	Crontab           string `json:"crontab,omitempty"`
+	Timezone          string `json:"timezone,omitempty"`
+	MarginSeconds     *int   `json:"marginSeconds,omitempty"`
+	MaxRuntimeSeconds *int   `json:"maxRuntimeSeconds,omitempty"`
 }
 
 // ApiKey is a client API key from the public API (secret only on create).
@@ -455,7 +466,7 @@ func (c *Client) GetMonitor(ctx context.Context, projectID, monitorID string) (*
 	return &monitor, nil
 }
 
-// CreateMonitor creates an uptime monitor (or returns an existing matching slug+config).
+// CreateMonitor creates a monitor (or returns an existing matching slug+config).
 func (c *Client) CreateMonitor(ctx context.Context, projectID string, in *MonitorInput) (*Monitor, error) {
 	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors"
 	var monitor Monitor
@@ -465,7 +476,7 @@ func (c *Client) CreateMonitor(ctx context.Context, projectID string, in *Monito
 	return &monitor, nil
 }
 
-// UpdateMonitor patches an uptime monitor. ifMatch must be the current ISO-8601 updatedAt.
+// UpdateMonitor patches a monitor. ifMatch must be the current ISO-8601 updatedAt.
 func (c *Client) UpdateMonitor(ctx context.Context, projectID, monitorID, ifMatch string, in *MonitorInput) (*Monitor, error) {
 	path := "/api/v1/projects/" + url.PathEscape(projectID) + "/monitors/" + url.PathEscape(monitorID)
 	var monitor Monitor

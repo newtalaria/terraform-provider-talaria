@@ -67,12 +67,14 @@ The override value is the **directory** that contains the `terraform-provider-ta
 
 ## Resources
 
-| Type              | Purpose |
-|-------------------|---------|
-| `talaria_project` | Create, update, or delete a project |
-| `talaria_alert`   | Project alert |
-| `talaria_monitor` | Uptime monitor |
-| `talaria_api_key` | Project API key (the secret is write-only) |
+| Type                         | Purpose |
+|------------------------------|---------|
+| `talaria_project`            | Create, update, or delete a project |
+| `talaria_alert`              | Project alert |
+| `talaria_monitor`            | Uptime monitor |
+| `talaria_cron_monitor`       | Cron check-in monitor (ping token is write-only) |
+| `talaria_heartbeat_monitor`  | Heartbeat check-in monitor (ping token is write-only) |
+| `talaria_api_key`            | Project API key (the secret is write-only) |
 
 See `examples/basic` for a copy-paste config that uses the data sources.
 

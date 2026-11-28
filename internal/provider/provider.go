@@ -134,6 +134,8 @@ func (p *talariaProvider) Resources(_ context.Context) []func() resource.Resourc
 		NewProjectResource,
 		NewAlertResource,
 		NewMonitorResource,
+		NewCronMonitorResource,
+		NewHeartbeatMonitorResource,
 		NewApiKeyResource,
 	}
 }
